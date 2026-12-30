@@ -13,8 +13,8 @@ jobs:
       - run: |
           mkdir -p gradle/wrapper src/main/resources src/client/java/visuals
           mv gradle-wrapper.jar gradle-wrapper.properties gradle/wrapper/
-          mv fabric.mod.json src/main/resources/
-          mv Visuals.java MenuScreen.java src/client/java/visuals/
+          mv fabric.mod.json *.mixins.json src/main/resources/
+          mv *.java src/client/java/visuals/
       - run: bash ./gradlew build
       - uses: actions/upload-artifact@v7
         with:
