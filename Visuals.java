@@ -17,14 +17,20 @@ import net.minecraft.world.InteractionResult;
 import org.lwjgl.glfw.GLFW;
 
 public class Visuals implements ClientModInitializer {
-    public static boolean hud = true, hat = true, trail = true, hits = true;
+    public static boolean hud = true, hat = true, trail = true, hits = true, keys = true;
+    public static KeyMapping zoom;
+    public static final String[] ASPECT_NAMES = {"Off", "4:3", "16:10", "5:4", "1:1", "21:9"};
+    public static final float[] ASPECTS = {0f, 4f / 3f, 1.6f, 1.25f, 1f, 21f / 9f};
+    public static int aspect = 0;
     private int ticks;
 
     @Override
     public void onInitializeClient() {
+        KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("visuals", "main"));
         KeyMapping menu = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-                "Visuals menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT,
-                KeyMapping.Category.register(Identifier.fromNamespaceAndPath("visuals", "main"))));
+                "Visuals menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category));
+        zoom = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "Visuals zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (menu.consumeClick()) mc.setScreen(new MenuScreen());
@@ -32,7 +38,10 @@ public class Visuals implements ClientModInitializer {
         });
 
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("visuals", "hud"),
-                (g, delta) -> drawHud(g));
+                (g, delta) -> {
+                    drawHud(g);
+                    drawKeys(g);
+                });
 
         AttackEntityCallback.EVENT.register((player, level, hand, target, hit) -> {
             if (hits && level.isClientSide()) {
@@ -87,5 +96,24 @@ public class Visuals implements ClientModInitializer {
         for (int i = 0; i < lines.length; i++) {
             g.drawString(mc.font, lines[i], 10, 9 + i * 11, i == 0 ? rainbow(0) : 0xFFFFFFFF, true);
         }
+    }
+
+    private void drawKeys(GuiGraphics g) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!keys || mc.player == null) return;
+        int x = 4, y = 62;
+        key(g, "W", x + 22, y, 20, mc.options.keyUp);
+        key(g, "A", x, y + 22, 20, mc.options.keyLeft);
+        key(g, "S", x + 22, y + 22, 20, mc.options.keyDown);
+        key(g, "D", x + 44, y + 22, 20, mc.options.keyRight);
+        key(g, "LMB", x, y + 44, 31, mc.options.keyAttack);
+        key(g, "RMB", x + 33, y + 44, 31, mc.options.keyUse);
+        key(g, "SPACE", x, y + 66, 64, mc.options.keyJump);
+    }
+
+    private void key(GuiGraphics g, String name, int x, int y, int w, KeyMapping k) {
+        boolean down = k.isDown();
+        g.fill(x, y, x + w, y + 20, down ? 0xC0FFFFFF : 0x90000000);
+        g.drawCenteredString(Minecraft.getInstance().font, name, x + w / 2, y + 6, down ? 0xFF000000 : 0xFFFFFFFF);
     }
 }
